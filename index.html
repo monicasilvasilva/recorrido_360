@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Recorrido Virtual 360 - IES CINOC</title>
+  
+  <!-- Estilos e Iconos Modernos -->
+  <link rel="stylesheet" href="css/styles.css">
+  
+  <!-- A-Frame y Plugins VR -->
+  <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+  <!-- A-Frame Extras para mandos VR y movement-controls en Meta Quest 3 -->
+  <script src="https://cdn.jsdelivr.net/gh/c-frame/aframe-extras@7.2.0/dist/aframe-extras.min.js"></script>
+  
+  <!-- Lógica y Datos del Recorrido (JavaScript) -->
+  <script src="js/tourData.js"></script>
+  <script src="js/components.js"></script>
+</head>
+<body>
+
+  <!-- ==========================================================================
+       PANTALLA DE CARGA (LOADER)
+       ========================================================================== -->
+  <div id="loader" class="loader-overlay">
+    <div class="spinner">
+      <div class="spinner-ring"></div>
+      <div class="spinner-ring"></div>
+    </div>
+    <h1 class="loader-title">IES CINOC 360°</h1>
+    <p class="loader-subtitle">Preparando espacio virtual y texturas...</p>
+  </div>
+
+  <!-- ==========================================================================
+       INTERFAZ DE USUARIO 2D (Glassmorphism UI Overlay)
+       ========================================================================== -->
+  <div class="ui-overlay">
+    
+    <!-- Barra Superior -->
+    <header class="top-bar">
+      <div class="brand-container ui-element">
+        <div class="logo-indicator"></div>
+        <h1 class="brand-title">IES CINOC<span class="brand-subtitle">Campus 360</span></h1>
+      </div>
+      
+      <div class="top-actions ui-element">
+        <!-- Botón de Menú -->
+        <button id="menu-toggle" class="menu-toggle" title="Ver listado de zonas">
+          ☰
+        </button>
+      </div>
+    </header>
+
+    <!-- Menú Lateral Retráctil (Sidebar) -->
+    <nav id="sidebar" class="sidebar ui-element">
+      <div class="sidebar-header">
+        <h2>Zonas del Campus</h2>
+        <span id="close-sidebar" class="close-sidebar">✕</span>
+      </div>
+      <ul id="sidebar-list" class="sidebar-list">
+        <!-- Generado dinámicamente desde tourData.js -->
+      </ul>
+      
+      <!-- Lanzador del Inspector 3D Oficial de A-Frame -->
+      <div style="padding: 1.5rem; border-top: 1px solid var(--border-glass);">
+        <button id="open-inspector-btn" class="gizmo-btn" style="width: 100%;" title="Abrir editor 3D nativo de A-Frame">
+          🛠️ Inspector 3D (A-Frame)
+        </button>
+      </div>
+    </nav>
+
+    <!-- Reproductor de Audio Flotante (Abajo-Izquierda) -->
+    <div id="audio-widget" class="audio-widget ui-element">
+      <button id="audio-play-btn" class="audio-btn" title="Activar música de fondo">▶</button>
+      <div class="audio-info">
+        <span id="audio-status" class="audio-text">Música: OFF</span>
+      </div>
+      <div class="visualizer">
+        <div class="visualizer-bar"></div>
+        <div class="visualizer-bar"></div>
+        <div class="visualizer-bar"></div>
+        <div class="visualizer-bar"></div>
+      </div>
+    </div>
+
+    <!-- Controles de Zoom Flotantes (Abajo-Centro) -->
+    <div id="zoom-widget" class="zoom-widget ui-element">
+      <button id="zoom-out-btn" class="zoom-btn" title="Disminuir Zoom">-</button>
+      <span id="zoom-indicator" class="zoom-value">100%</span>
+      <button id="zoom-in-btn" class="zoom-btn" title="Aumentar Zoom">+</button>
+    </div>
+
+    <!-- Widget Informativo de Escena (Arriba-Centro, sin interferir con VR) -->
+    <div id="scene-info-widget" class="scene-info-widget ui-element">
+      <p id="current-scene-index">1 / 28</p>
+      <h3 id="current-scene-title">Estación 1</h3>
+    </div>
+
+    <!-- Marca de Agua de Autoría (Abajo-Derecha) -->
+    <div class="watermark-widget ui-element">
+      <div class="watermark-dot"></div>
+      <span class="watermark-text">Mónica Silva - Tec LUBIT</span>
+    </div>
+
+  </div>
+
+  <!-- ==========================================================================
+       MODAL DE DETALLES DE PUNTOS DE INFORMACIÓN
+       ========================================================================== -->
+  <div id="info-modal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div id="modal-icon" class="modal-icon-container">ℹ️</div>
+        <h3 id="modal-title">Mensaje de la Institución</h3>
+        <span id="close-modal" class="close-modal">✕</span>
+      </div>
+      <div id="modal-body" class="modal-body" style="padding: 1.2rem;">
+        Contenido de la pintura ampliada.
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       ESCENA A-FRAME (VR 3D)
+       ========================================================================== -->
+  <a-scene>
+    <!-- GESTOR DE RECURSOS -->
+    <a-assets>
+      <!-- Audio Ambiente en Bucle -->
+      <audio id="sonido-fondo" src="assets/audio/fondo.m4a" preload="auto" loop="true"></audio>
+    </a-assets>
+
+    <!-- ENTORNO 360 CON DOBLE SKY PARA CROSSFADE -->
+    <!-- Se inicializa sky1 activo con la primera imagen equirrectangular invertida (IMG_20260515_152602_00_030.jpg) -->
+    <a-sky id="sky1" material="shader: flat; src: assets/images/360/IMG_20260515_152602_00_030.jpg; opacity: 1; transparent: true; side: back"></a-sky>
+    <a-sky id="sky2" material="shader: flat; opacity: 0; transparent: true; side: back"></a-sky>
+
+    <!-- ============================================== -->
+    <!-- CÁMARA DUAL Y CONTROLES QUEST 3                -->
+    <!-- movement-controls para VR autónoma             -->
+    <!-- ============================================== -->
+    <a-entity id="rig" position="0 0 0" movement-controls="fly: false; speed: 0.1">
+      
+      <!-- Cámara Principal -->
+      <a-camera id="camera" position="0 1.6 0" look-controls>
+        <!-- Retícula interactiva (Cursor de Mirada / Fuse cursor para no usar mandos) -->
+        <a-cursor color="#10b981" fuse="true" timeout="1500" raycaster="objects: .interactable"
+                  animation__click="property: scale; startEvents: click; easing: easeInCubic; dur: 150; from: 0.1 0.1 0.1; to: 1 1 1"
+                  animation__fusing="property: scale; startEvents: fusing; easing: easeInCubic; dur: 1500; from: 1 1 1; to: 0.1 0.1 0.1"
+                  animation__mouseleave="property: scale; startEvents: mouseleave; easing: easeInCubic; dur: 500; to: 1 1 1">
+        </a-cursor>
+      </a-camera>
+      
+      <!-- Controles Láser y Táctiles Nativos para Meta Quest 3 -->
+      <a-entity oculus-touch-controls="hand: left" laser-controls="hand: left" raycaster="objects: .interactable; far: 100; showLine: true"></a-entity>
+      <a-entity oculus-touch-controls="hand: right" laser-controls="hand: right" raycaster="objects: .interactable; far: 100; showLine: true"></a-entity>
+    
+      <!-- Brújula Holográfica 3D debajo de los pies (Guía en VR) -->
+      <a-entity position="0 0.05 0" rotation="-90 0 0">
+        <a-ring radius-inner="0.45" radius-outer="0.5" material="color: #10b981; opacity: 0.25; shader: flat"></a-ring>
+        <a-ring radius-inner="0.15" radius-outer="0.18" material="color: #10b981; opacity: 0.15; shader: flat"></a-ring>
+        <a-plane position="0 0.3 0.01" width="0.03" height="0.4" material="color: #3b82f6; opacity: 0.4; shader: flat"></a-plane>
+        <a-triangle position="0 0.52 0.01" vertex-a="0 0.06 0" vertex-b="-0.06 -0.06 0" vertex-c="0.06 -0.06 0" material="color: #3b82f6; opacity: 0.5; shader: flat"></a-triangle>
+        <a-text value="N" position="0 0.65 0" align="center" width="2.5" color="#3b82f6" rotation="90 0 0"></a-text>
+      </a-entity>
+
+    </a-entity>
+
+    <!-- ============================================== -->
+    <!-- CONTENEDORES DINÁMICOS (Hotspots y Partículas) -->
+    <!-- ============================================== -->
+    <a-entity id="hotspots-container"></a-entity>
+    <a-entity id="particles-container"></a-entity>
+
+  </a-scene>
+</body>
+</html>
