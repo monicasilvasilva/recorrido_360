@@ -294,12 +294,18 @@ class TourManager {
           easing: 'easeInOutSine'
         });
 
-        // Fondo oscuro semitransparente
+        // Fondo oscuro semitransparente (interactivo)
         const bgEl = document.createElement('a-plane');
         bgEl.setAttribute('width', painting.width);
         bgEl.setAttribute('height', painting.height);
         bgEl.setAttribute('position', '0 0 -0.01');
         bgEl.setAttribute('material', 'color: #020617; opacity: 0.85; shader: flat; side: double');
+        bgEl.setAttribute('class', 'interactable');
+        
+        bgEl.addEventListener('click', () => {
+          this.openPaintingModal(painting);
+        });
+        
         paintingContainer.appendChild(bgEl);
 
         // Marco neón brillante
@@ -309,6 +315,14 @@ class TourManager {
         frameEl.setAttribute('position', '0 0 -0.02');
         frameEl.setAttribute('material', 'color: #10b981; shader: flat; side: double; opacity: 0.9');
         paintingContainer.appendChild(frameEl);
+
+        // Efectos hover en el panel
+        bgEl.addEventListener('mouseenter', () => {
+          frameEl.setAttribute('material', 'color: #3b82f6; opacity: 1');
+        });
+        bgEl.addEventListener('mouseleave', () => {
+          frameEl.setAttribute('material', 'color: #10b981; opacity: 0.9');
+        });
 
         // Título del panel
         const titleEl = document.createElement('a-text');
@@ -325,12 +339,22 @@ class TourManager {
         textEl.setAttribute('value', painting.description);
         textEl.setAttribute('align', 'center');
         textEl.setAttribute('baseline', 'top');
-        textEl.setAttribute('position', `0 ${painting.height / 2 - 0.6} 0.01`);
+        textEl.setAttribute('position', `0 ${painting.height / 2 - 0.55} 0.01`);
         textEl.setAttribute('width', painting.width * 0.9);
-        textEl.setAttribute('wrap-count', '48');
+        textEl.setAttribute('wrap-count', '52');
         textEl.setAttribute('color', '#ffffff');
         textEl.setAttribute('font', 'kelson');
         paintingContainer.appendChild(textEl);
+
+        // Indicador interactivo "Clic para ampliar"
+        const clickHint = document.createElement('a-text');
+        clickHint.setAttribute('value', "(Clic para ampliar cuadro \uD83D\uDD0D)");
+        clickHint.setAttribute('align', 'center');
+        clickHint.setAttribute('position', `0 ${-painting.height / 2 + 0.25} 0.01`);
+        clickHint.setAttribute('width', painting.width * 1.1);
+        clickHint.setAttribute('color', '#3b82f6');
+        clickHint.setAttribute('font', 'kelson');
+        paintingContainer.appendChild(clickHint);
 
         this.hotspotsContainer.appendChild(paintingContainer);
       });
